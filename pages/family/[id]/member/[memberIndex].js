@@ -2,7 +2,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { fetchFamily, updateFamilyMember, deleteFamilyMember } from '../../../../lib/families'
+import { fetchAllFamilies, fetchFamily, updateFamilyMember, deleteFamilyMember, makeMemberFamilyHead, moveMemberToFamily } from '../../../../lib/families'
 import { ADMIN_PASSWORD, isAdminPassword, isAdminUnlocked, useAdminUnlocked } from '../../../../lib/admin'
 import {
   GENDER_OPTIONS,
@@ -25,6 +25,7 @@ import {
 } from '../../../../lib/adminCatalog'
 import { AadhaarCard } from '../../../../components/AadhaarPreviewModal'
 import PhotoField from '../../../../components/PhotoField'
+import PinConfirmModal from '../../../../components/admin/PinConfirmModal'
 
 const formatDobDisplay = (dob) => {
   if (!dob) return ''
@@ -45,13 +46,16 @@ export default function MemberDetailPage() {
   const viaAdmin = adminUnlocked && (
     router.query.admin === '1' ||
     from === 'members' ||
-    from === 'families'
+    from === 'families' ||
+    from === 'unmapping'
   )
   const [lang, setLang] = useState('en')
   const [family, setFamily] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
+  const [confirmDeleteMember, setConfirmDeleteMember] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [allFamilies, setAllFamilies] = useState([])
   const [formError, setFormError] = useState('')
   const [form, setForm] = useState({
     name: '',
@@ -68,6 +72,8 @@ export default function MemberDetailPage() {
     religion: '',
     education: '',
     occupation: '',
+    role: 'Member',
+    targetFamilyId: '',
     authId: '',
   })
 
@@ -105,13 +111,15 @@ export default function MemberDetailPage() {
   const familyQs = familyParams.toString()
 
   const backHref =
-    from === 'members'
-      ? '/admin/members'
-      : from === 'people'
-        ? `/people${adminFlag ? '?admin=1' : ''}`
-        : id
-          ? `/family/${id}${familyQs ? `?${familyQs}` : ''}`
-          : '/families'
+    from === 'unmapping'
+      ? '/admin/unmapping'
+      : from === 'members'
+        ? '/admin/members'
+        : from === 'people'
+          ? `/people${adminFlag ? '?admin=1' : ''}`
+          : id
+            ? `/family/${id}${familyQs ? `?${familyQs}` : ''}`
+            : '/families'
 
   const familyHref = id ? `/family/${id}${familyQs ? `?${familyQs}` : ''}` : '/families'
 
@@ -132,10 +140,37 @@ export default function MemberDetailPage() {
       religion: member.religion || family.religion || '',
       education: member.education || '',
       occupation: member.occupation || '',
+      role: member.role || 'Member',
+      targetFamilyId: id || '',
       authId: member.authId || (isAdminUnlocked() ? ADMIN_PASSWORD : ''),
     })
+    if (allFamilies.length === 0) {
+      fetchAllFamilies().then(setAllFamilies).catch(() => {})
+    }
     setFormError('')
     setEditing(true)
+  }
+
+  const handleMakeHead = async () => {
+    if (!member || !id || idx < 0) return
+    if (!isAdminPassword(form.authId)) {
+      setFormError(t('Enter valid Authorization ID (54557735 is required).', 'ଦୟାକରି ସଠିକ୍ ଅଥରାଇଜେସନ୍ ID ଦିଅନ୍ତୁ।'))
+      return
+    }
+    setFormError('')
+    setSaving(true)
+    try {
+      const updatedFam = await makeMemberFamilyHead(id, idx)
+      if (updatedFam) {
+        setFamily(updatedFam)
+        setForm(p => ({ ...p, role: 'Head', relation: '' }))
+      }
+      setEditing(false)
+    } catch (err) {
+      alert('Failed to update head: ' + err.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleUpdate = async (e) => {
@@ -175,17 +210,39 @@ export default function MemberDetailPage() {
         age: form.dob ? calcAge(form.dob) : (member.age || 0),
         dob: form.dob,
         marital: form.marital,
-        relation: form.relation,
+        relation: form.role === 'Head' ? '' : form.relation,
         religion: form.religion,
         education: form.education,
         occupation: form.occupation.trim(),
+        role: form.role === 'Head' ? 'Head' : 'Member',
+        unmapped: false,
         authId: form.authId.trim(),
       }
+      if (form.targetFamilyId && form.targetFamilyId !== id) {
+        const moved = await moveMemberToFamily(id, idx, form.targetFamilyId, updated)
+        if (moved) {
+          setEditing(false)
+          const q = new URLSearchParams()
+          if (from) q.set('from', String(from))
+          if (router.query.admin === '1') q.set('admin', '1')
+          const qs = q.toString()
+          router.push(`/family/${form.targetFamilyId}/member/${moved.targetIndex}${qs ? `?${qs}` : ''}`)
+          return
+        }
+      }
       await updateFamilyMember(id, member, updated)
+      if (updated.role === 'Head' && member.role !== 'Head') {
+        const promotedFam = await makeMemberFamilyHead(id, idx)
+        if (promotedFam) {
+          setFamily(promotedFam)
+          setEditing(false)
+          return
+        }
+      }
       setFamily(prev => {
         const members = [...(prev.familyMembers || [])]
         if (idx >= 0 && idx < members.length) members[idx] = updated
-        const headChanged = member.role === 'Head'
+        const headChanged = updated.role === 'Head'
         return {
           ...prev,
           familyMembers: members,
@@ -204,15 +261,19 @@ export default function MemberDetailPage() {
     }
   }
 
+  const canDeleteMember = Boolean(member) && (member.role !== 'Head' || (family?.familyMembers || []).length <= 1)
+
   const handleDelete = async () => {
-    if (!member || member.role === 'Head') {
-      alert(t('Cannot delete the head of the family', 'ପରିବାର ମୁଖ୍ୟଙ୍କୁ ହଟାଇ ହେବ ନାହିଁ'))
+    if (!member) return
+    if (!canDeleteMember) {
+      alert(t('Assign another family member as Head first before deleting the Head.', 'ମୁଖିଆଙ୍କୁ ହଟାଇବା ପୂର୍ବରୁ ଅନ୍ୟ ଜଣେ ସଦସ୍ୟଙ୍କୁ ମୁଖିଆ କରନ୍ତୁ।'))
+      setConfirmDeleteMember(false)
       return
     }
-    if (!confirm(t('Delete this member?', 'ଏହି ସଦସ୍ୟଙ୍କୁ ହଟାଇବେ?'))) return
     setSaving(true)
     try {
-      await deleteFamilyMember(id, member)
+      await deleteFamilyMember(id, member, idx)
+      setConfirmDeleteMember(false)
       router.push(backHref)
     } catch (err) {
       alert('Failed to delete: ' + err.message)
@@ -319,21 +380,34 @@ export default function MemberDetailPage() {
         <AadhaarCard member={aadhaarCardMember} />
 
         {!(viaAdmin && editing) ? (
-          <section className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100">
-            {detailRows.map((row, i) => (
-              <div key={i} className="px-4 py-3 flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{row.label}</span>
-                {row.href ? (
-                  <Link href={row.href} className="text-sm font-bold text-emerald-700 hover:underline text-right">
-                    {row.value}
-                    {row.sub && <span className="block text-[10px] font-mono text-gray-400">{row.sub}</span>}
-                  </Link>
-                ) : (
-                  <span className={`text-sm font-bold text-gray-800 text-right ${row.mono ? 'font-mono tracking-wider' : ''}`}>{row.value}</span>
-                )}
-              </div>
-            ))}
-          </section>
+          <>
+            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100">
+              {detailRows.map((row, i) => (
+                <div key={i} className="px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{row.label}</span>
+                  {row.href ? (
+                    <Link href={row.href} className="text-sm font-bold text-emerald-700 hover:underline text-right">
+                      {row.value}
+                      {row.sub && <span className="block text-[10px] font-mono text-gray-400">{row.sub}</span>}
+                    </Link>
+                  ) : (
+                    <span className={`text-sm font-bold text-gray-800 text-right ${row.mono ? 'font-mono tracking-wider' : ''}`}>{row.value}</span>
+                  )}
+                </div>
+              ))}
+            </section>
+            {viaAdmin && canDeleteMember && (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteMember(true)}
+                disabled={saving}
+                className="w-full py-2.5 border border-red-200 bg-white text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm"
+              >
+                <span className="material-icons-outlined text-base">delete</span>
+                {t('Delete Member', 'ସଦସ୍ୟ ହଟାନ୍ତୁ')}
+              </button>
+            )}
+          </>
         ) : (
           <form id="edit-member-form" onSubmit={handleUpdate} className="bg-white rounded-2xl border border-emerald-100 shadow-sm p-5 space-y-4">
             <div className="flex items-center justify-between">
@@ -362,6 +436,49 @@ export default function MemberDetailPage() {
               {form.authId && !isAdminPassword(form.authId) && (
                 <p className="text-[10px] text-red-500 mt-1">{t('Invalid authorization ID', 'ଅବୈଧ ଅଥରାଇଜେସନ୍ ID')}</p>
               )}
+            </div>
+
+            <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 space-y-2.5">
+              <div>
+                <label className={adminLabelCls}>{t('Map to Family (Head)', 'ପରିବାର (ମୁଖିଆ) ସହ ଯୋଡନ୍ତୁ')}</label>
+                <select
+                  value={form.targetFamilyId}
+                  onChange={e => setForm(p => ({ ...p, targetFamilyId: e.target.value }))}
+                  className={adminInputCls}
+                >
+                  <option value={id}>{family.headName}{family.houseNo ? ` (${t('House', 'ଘର')} ${family.houseNo})` : ''}</option>
+                  {allFamilies
+                    .filter(f => f.id !== id)
+                    .map(f => (
+                      <option key={f.id} value={f.id}>
+                        {f.headName}{f.houseNo ? ` (${t('House', 'ଘର')} ${f.houseNo})` : ''}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex-1">
+                  <label className={adminLabelCls}>{t('Role in Family', 'ପରିବାରରେ ଭୂମିକା')}</label>
+                  <select
+                    value={form.role}
+                    onChange={e => setForm(p => ({ ...p, role: e.target.value }))}
+                    className={adminInputCls}
+                  >
+                    <option value="Member">{t('Member', 'ସଦସ୍ୟ')}</option>
+                    <option value="Head">{t('Head', 'ମୁଖିଆ')}</option>
+                  </select>
+                </div>
+                {member.role !== 'Head' && (
+                  <button
+                    type="button"
+                    onClick={handleMakeHead}
+                    disabled={saving}
+                    className="mt-5 shrink-0 px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    {t('Make Head', 'ମୁଖିଆ କରନ୍ତୁ')}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div>
@@ -541,11 +658,11 @@ export default function MemberDetailPage() {
             </div>
 
             <div className="pt-2 flex gap-3">
-              {member.role !== 'Head' && (
+              {canDeleteMember && (
                 <button
                   type="button"
-                  onClick={handleDelete}
-                  disabled={saving || !isAdminPassword(form.authId)}
+                  onClick={() => setConfirmDeleteMember(true)}
+                  disabled={saving}
                   className="flex-1 py-2.5 border border-red-200 text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                 >
                   <span className="material-icons-outlined text-base">delete</span>
@@ -571,6 +688,20 @@ export default function MemberDetailPage() {
           </form>
         )}
       </main>
+
+      <PinConfirmModal
+        open={confirmDeleteMember}
+        title={t('Delete Member', 'ସଦସ୍ୟ ହଟାନ୍ତୁ')}
+        message={t(
+          `Remove "${member.name}" permanently? Enter Admin PIN to confirm.`,
+          `"${member.name}" ଙ୍କୁ ସ୍ଥାୟୀ ଭାବରେ ହଟାଇବେ କି? ନିଶ୍ଚିତ କରିବାକୁ ଆଡମିନ୍ PIN ଦିଅନ୍ତୁ।`
+        )}
+        confirmLabel={t('Delete Member', 'ହଟାନ୍ତୁ')}
+        loading={saving}
+        t={t}
+        onCancel={() => setConfirmDeleteMember(false)}
+        onConfirm={handleDelete}
+      />
     </div>
   )
 }

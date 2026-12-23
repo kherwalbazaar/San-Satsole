@@ -1,4 +1,4 @@
-const CACHE = 'san-satsole-v2'
+const CACHE = 'satsole-pwa-v3'
 
 const PRECACHE_URLS = [
   '/',
@@ -7,11 +7,16 @@ const PRECACHE_URLS = [
   '/admin',
   '/admin/families',
   '/admin/members',
+  '/admin/leaders',
   '/notifications',
   '/leadership',
   '/manifest.json',
   '/gemini-svg.svg',
-  '/aadhaar-bg.png'
+  '/village.png',
+  '/aadhaar-bg.png',
+  '/icons/icon-192x192.png',
+  '/icons/icon-512x512.png',
+  '/icons/apple-touch-icon.png'
 ]
 
 self.addEventListener('install', (event) => {

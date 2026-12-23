@@ -125,6 +125,11 @@ function FamiliesAdminView({ t }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-sm font-bold text-gray-800 truncate">{family.headName}</span>
+                      {!(family.familyMembers || []).some(m => m.role === 'Head') && (
+                        <span className="text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded">
+                          {t('No Head', 'ମୁଖିଆ ନାହାନ୍ତି')}
+                        </span>
+                      )}
                       <span className={`text-[10px] font-semibold ${theme.badge} px-1.5 py-0.5 rounded`}>
                         {translateCategory(getFamilyCategory(family), t)}
                       </span>

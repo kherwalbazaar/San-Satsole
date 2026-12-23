@@ -22,7 +22,24 @@ function AdminPanel({ t, onLock }) {
     [families]
   )
 
+  const unmappedCount = useMemo(() => {
+    let count = 0
+    for (const f of families || []) {
+      const hasHead = f.hasHead !== false && (f.familyMembers || []).some(m => m.role === 'Head')
+      for (const m of f.familyMembers || []) {
+        if (m.unmapped === true || !hasHead) count++
+      }
+    }
+    return count
+  }, [families])
+
   const manageItems = [
+    {
+      href: '/admin/excel',
+      icon: 'table_view',
+      label: t('Export & Import Members (Excel)', 'ସଦସ୍ୟ Excel ରପ୍ତାନି ଓ ଆମଦାନୀ'),
+      desc: t('Download or upload member list as .xlsx file', '.xlsx ଫାଇଲ୍ ମାଧ୍ୟମରେ ସଦସ୍ୟ ତାଲିକା ରପ୍ତାନି ଓ ଆମଦାନୀ କରନ୍ତୁ'),
+    },
     {
       href: '/admin/leaders',
       icon: 'groups',
@@ -126,6 +143,29 @@ function AdminPanel({ t, onLock }) {
               <span className="block text-sm font-bold text-gray-800">{t('Member', 'ସଦସ୍ୟ')}</span>
               <span className="block text-[11px] text-gray-600 mt-0.5 leading-snug">
                 {t('View all members & add new member', 'ସମସ୍ତ ସଦସ୍ୟ ଦେଖନ୍ତୁ ଓ ନୂଆ ସଦସ୍ୟ ଯୋଡନ୍ତୁ')}
+              </span>
+            </span>
+            <span className="material-icons-outlined text-gray-500 text-lg shrink-0">chevron_right</span>
+          </Link>
+
+          <Link
+            href="/admin/unmapping"
+            className="bg-gradient-to-r from-[#fff5eb] via-white to-[#edf7ef] rounded-2xl border border-amber-200/80 shadow-sm p-4 hover:border-emerald-400 hover:shadow transition-all flex items-center gap-3 sm:col-span-2"
+          >
+            <span className="w-11 h-11 rounded-xl bg-gradient-to-r from-orange-500 to-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <span className="material-icons-outlined text-2xl">link_off</span>
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="flex items-center gap-2">
+                <span className="text-sm font-bold text-gray-800">{t('Unmapping', 'ଅନମ୍ୟାପିଂ')}</span>
+                {families !== null && unmappedCount > 0 && (
+                  <span className="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+                    {unmappedCount}
+                  </span>
+                )}
+              </span>
+              <span className="block text-[11px] text-gray-600 mt-0.5 leading-snug">
+                {t('Imported members needing full details & head mapping', 'ସମ୍ପୂର୍ଣ୍ଣ ତଥ୍ୟ ଓ ମୁଖିଆ ମ୍ୟାପିଂ ବାକି ଥିବା ସଦସ୍ୟ')}
               </span>
             </span>
             <span className="material-icons-outlined text-gray-500 text-lg shrink-0">chevron_right</span>

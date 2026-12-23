@@ -73,13 +73,22 @@ function MembersAdminView({ t }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-emerald-800 text-white rounded-2xl p-4 shadow-md">
-        <p className="text-green-200 text-[10px] font-bold uppercase tracking-widest">
-          {t('Admin · Members', 'ଆଡମିନ୍ · ସଦସ୍ୟ')}
-        </p>
-        <p className="text-xl font-bold mt-0.5">
-          {families === null ? '…' : allMembers.length} {t('Members', 'ସଦସ୍ୟ')}
-        </p>
+      <div className="bg-emerald-800 text-white rounded-2xl p-4 shadow-md flex items-center justify-between gap-3">
+        <div>
+          <p className="text-green-200 text-[10px] font-bold uppercase tracking-widest">
+            {t('Admin · Members', 'ଆଡମିନ୍ · ସଦସ୍ୟ')}
+          </p>
+          <p className="text-xl font-bold mt-0.5">
+            {families === null ? '…' : allMembers.length} {t('Members', 'ସଦସ୍ୟ')}
+          </p>
+        </div>
+        <Link
+          href="/admin/excel"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition-colors"
+        >
+          <span className="material-icons-outlined text-base">table_view</span>
+          {t('Excel', 'Excel')}
+        </Link>
       </div>
 
       <div className="relative">

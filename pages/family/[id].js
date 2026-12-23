@@ -2,8 +2,9 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { fetchFamily, addFamilyMember, updateFamilyDetails } from '../../lib/families'
+import { fetchFamily, addFamilyMember, updateFamilyDetails, deleteFamily } from '../../lib/families'
 import { ADMIN_PASSWORD, isAdminPassword, isAdminUnlocked, useAdminUnlocked } from '../../lib/admin'
+import PinConfirmModal from '../../components/admin/PinConfirmModal'
 import { getMemberCardTheme } from '../../components/cardStyles'
 import MemberAvatar from '../../components/MemberAvatar'
 import PhotoField from '../../components/PhotoField'
@@ -24,6 +25,7 @@ export default function FamilyDetail() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editingFamily, setEditingFamily] = useState(false)
+  const [confirmDeleteFamily, setConfirmDeleteFamily] = useState(false)
   const [familyFormError, setFamilyFormError] = useState('')
   const [familyForm, setFamilyForm] = useState({ headName: '', mobile: '', houseNo: '', serialNo: '', religion: '', address: '', category: '', authId: '' })
   const [saving, setSaving] = useState(false)
@@ -139,6 +141,21 @@ export default function FamilyDetail() {
     } catch (e) {
       alert('Failed to update family: ' + e.message)
     } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDeleteFamily = async () => {
+    if (!id) return
+    setSaving(true)
+    try {
+      await deleteFamily(id)
+      setConfirmDeleteFamily(false)
+      if (router.query.from === 'members') router.push('/admin/members')
+      else if (router.query.from === 'families' || router.query.add === '1') router.push('/admin/families')
+      else router.push(`/families${viaAdmin ? '?admin=1' : ''}`)
+    } catch (e) {
+      alert('Failed to delete family: ' + e.message)
       setSaving(false)
     }
   }
@@ -349,6 +366,20 @@ export default function FamilyDetail() {
                 )
               })}
             </div>
+
+            {viaAdmin && (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteFamily(true)}
+                  disabled={saving}
+                  className="w-full py-2.5 border border-red-200 bg-white text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm"
+                >
+                  <span className="material-icons-outlined text-base">delete</span>
+                  {t('Delete Family', 'ପରିବାର ହଟାନ୍ତୁ')}
+                </button>
+              </div>
+            )}
           </>
         ) : (
           <form onSubmit={handleUpdateFamily} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3.5">
@@ -413,7 +444,16 @@ export default function FamilyDetail() {
               <textarea value={familyForm.address} onChange={e => setFamilyForm(p => ({ ...p, address: e.target.value }))} rows={2} className="w-full mt-1 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none" />
             </div>
 
-            <div className="pt-2 flex gap-3">
+            <div className="pt-2 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteFamily(true)}
+                disabled={saving}
+                className="flex-1 py-2.5 border border-red-200 text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
+              >
+                <span className="material-icons-outlined text-base">delete</span>
+                {t('Delete', 'ହଟାନ୍ତୁ')}
+              </button>
               <button
                 type="button"
                 onClick={() => setEditingFamily(false)}
@@ -424,7 +464,7 @@ export default function FamilyDetail() {
               <button
                 type="submit"
                 disabled={saving || !familyForm.headName.trim() || !isAdminPassword(familyForm.authId) || !isValidMobileInput(familyForm.mobile)}
-                className="flex-1 py-2.5 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
               >
                 <span className="material-icons-outlined text-base">save</span>
                 {saving ? t('Saving...', 'ସେଭ୍ ହେଉଛି...') : t('Update', 'ଅପଡେଟ୍')}
@@ -555,6 +595,20 @@ export default function FamilyDetail() {
           </div>
         </div>
       )}
+
+      <PinConfirmModal
+        open={confirmDeleteFamily}
+        title={t('Delete Family', 'ପରିବାର ହଟାନ୍ତୁ')}
+        message={t(
+          `Delete "${family.headName}" and all its members permanently? Enter Admin PIN to confirm.`,
+          `"${family.headName}" ପରିବାର ଓ ସମସ୍ତ ସଦସ୍ୟଙ୍କୁ ସ୍ଥାୟୀ ଭାବରେ ହଟାଇବେ କି? ନିଶ୍ଚିତ କରିବାକୁ ଆଡମିନ୍ PIN ଦିଅନ୍ତୁ।`
+        )}
+        confirmLabel={t('Delete Family', 'ହଟାନ୍ତୁ')}
+        loading={saving}
+        t={t}
+        onCancel={() => setConfirmDeleteFamily(false)}
+        onConfirm={handleDeleteFamily}
+      />
     </div>
   )
 }

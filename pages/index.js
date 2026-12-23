@@ -54,7 +54,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-green-50">
       <Head>
-        <title>San Satsole — Village Dashboard</title>
+        <title>SATSOLE — Village Dashboard</title>
       </Head>
 
       <div className="bg-emerald-800 text-white border-b border-emerald-700/60 px-4 py-3 shadow-sm sticky top-0 z-30">
