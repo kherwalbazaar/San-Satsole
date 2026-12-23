@@ -3,7 +3,9 @@ import { useRouter } from 'next/router'
 import { useState, useEffect } from 'react'
 import { fetchAllFamilies, addFamilyMember } from '../lib/families'
 import { ADMIN_PASSWORD, isAdminPassword, isAdminUnlocked } from '../lib/admin'
+import { useOnlineStatus } from '../lib/localCache'
 import PhotoField from '../components/PhotoField'
+import OfflineWriteNotice from '../components/OfflineWriteNotice'
 import {
   GENDER_OPTIONS,
   MARITAL_OPTIONS,
@@ -26,6 +28,7 @@ const labelCls = 'text-xs font-semibold text-gray-500 uppercase tracking-wide'
 
 export default function AddMemberPage() {
   const router = useRouter()
+  const isOnline = useOnlineStatus()
   const [lang, setLang] = useState('en')
   const [families, setFamilies] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -123,7 +126,7 @@ export default function AddMemberPage() {
           <button
             type="submit"
             form="add-member-form"
-            disabled={saving || !form.familyId || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)}
+            disabled={!isOnline || saving || !form.familyId || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)}
             className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white text-emerald-800 text-xs font-bold hover:bg-emerald-50 transition-colors shadow-sm disabled:opacity-50"
           >
             <span className="material-icons-outlined text-sm">save</span>
@@ -133,6 +136,7 @@ export default function AddMemberPage() {
       </div>
 
       <form id="add-member-form" onSubmit={handleSubmit} className="max-w-md mx-auto px-4 pt-6 pb-24 space-y-4">
+        <OfflineWriteNotice t={t} />
         <div>
           <label className={labelCls}>{t('Authorization ID', 'ଅଥରାଇଜେସନ୍ ID')}</label>
           <input
@@ -329,7 +333,7 @@ export default function AddMemberPage() {
           </button>
           <button
             type="submit"
-            disabled={saving || !form.familyId || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)}
+            disabled={!isOnline || saving || !form.familyId || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)}
             className="flex-1 py-3 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50"
           >
             {saving ? t('Saving...', 'ସେଭ୍ ହେଉଛି...') : t('Add Member', 'ସଦସ୍ୟ ଯୋଡନ୍ତୁ')}

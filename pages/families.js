@@ -2,7 +2,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useState, useEffect } from 'react'
-import { fetchAllFamilies } from '../lib/families'
+import { fetchAllFamilies, getCachedFamiliesSync } from '../lib/families'
 import { useAdminUnlocked } from '../lib/admin'
 import BottomNav from '../components/BottomNav'
 import { getFamilyCardTheme } from '../components/cardStyles'
@@ -18,6 +18,11 @@ export default function Families() {
   const t = (en, od) => lang === 'en' ? en : od
 
   useEffect(() => {
+    const cached = getCachedFamiliesSync()
+    if (Array.isArray(cached)) {
+      setFamilies(cached)
+      setLoading(false)
+    }
     fetchAllFamilies().then(data => {
       setFamilies(data)
     }).catch(() => {}).finally(() => setLoading(false))

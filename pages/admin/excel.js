@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import AdminPageShell from '../../components/admin/AdminPageShell'
-import { fetchAllFamilies, importMembersFromExcelRows } from '../../lib/families'
+import { fetchAllFamilies, getCachedFamiliesSync, importMembersFromExcelRows } from '../../lib/families'
 import { memberCountOf } from '../../lib/adminCatalog'
+import { useOnlineStatus } from '../../lib/localCache'
+import OfflineWriteNotice from '../../components/OfflineWriteNotice'
 import {
   analyzeExcelImport,
   downloadMembersTemplateExcel,
@@ -11,6 +13,7 @@ import {
 } from '../../lib/memberExcel'
 
 function ExcelAdminView({ t }) {
+  const isOnline = useOnlineStatus()
   const [families, setFamilies] = useState(null)
   const [fileName, setFileName] = useState('')
   const [parsedRows, setParsedRows] = useState(null)
@@ -23,9 +26,11 @@ function ExcelAdminView({ t }) {
 
   useEffect(() => {
     let active = true
+    const cached = getCachedFamiliesSync()
+    if (Array.isArray(cached)) setFamilies(cached)
     fetchAllFamilies()
       .then(data => { if (active) setFamilies(data) })
-      .catch(() => { if (active) setFamilies([]) })
+      .catch(() => { if (active) setFamilies(prev => prev || []) })
     return () => { active = false }
   }, [])
 
@@ -162,6 +167,7 @@ function ExcelAdminView({ t }) {
       </section>
 
       <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 space-y-3.5">
+        <OfflineWriteNotice t={t} />
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center shrink-0">
             <span className="material-icons-outlined text-xl">upload_file</span>
@@ -297,7 +303,7 @@ function ExcelAdminView({ t }) {
               <button
                 type="button"
                 onClick={handleConfirmImport}
-                disabled={importing || parsedRows.length === 0}
+                disabled={!isOnline || importing || parsedRows.length === 0}
                 className="flex-1 py-2.5 bg-emerald-700 text-white text-xs font-bold rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 <span className="material-icons-outlined text-base">cloud_upload</span>

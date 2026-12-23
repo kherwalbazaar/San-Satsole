@@ -5,11 +5,14 @@ import AdminGate from '../../../components/AdminGate'
 import BottomNav from '../../../components/BottomNav'
 import Head from 'next/head'
 import { fetchLeader, updateLeader, deleteLeader } from '../../../lib/leaders'
+import { useOnlineStatus } from '../../../lib/localCache'
 import { LEADER_COLOR_THEMES, getFamilyCardTheme } from '../../../components/cardStyles'
 import { adminInputCls, adminLabelCls, getInitials } from '../../../lib/adminCatalog'
+import OfflineWriteNotice from '../../../components/OfflineWriteNotice'
 
 function LeaderDetailInner({ t }) {
   const router = useRouter()
+  const isOnline = useOnlineStatus()
   const { id } = router.query
   const [leader, setLeader] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -97,7 +100,7 @@ function LeaderDetailInner({ t }) {
             <button
               type="button"
               onClick={handleUpdate}
-              disabled={saving || !form.name.trim() || !form.role.trim()}
+              disabled={!isOnline || saving || !form.name.trim() || !form.role.trim()}
               className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white text-emerald-800 text-xs font-bold hover:bg-emerald-50 transition-colors shadow-sm disabled:opacity-50"
             >
               <span className="material-icons-outlined text-sm">save</span>
@@ -108,6 +111,7 @@ function LeaderDetailInner({ t }) {
       </div>
 
       <main className="max-w-md mx-auto px-4 pt-4 pb-28 space-y-4">
+        <OfflineWriteNotice t={t} />
         {!leader ? (
           <p className="text-center text-xs text-gray-400 py-10">
             {loading ? t('Loading...', 'ଲୋଡ୍ ହେଉଛି...') : t('Leader not found', 'ନେତା ମିଳିଲେ ନାହିଁ')}
@@ -205,7 +209,7 @@ function LeaderDetailInner({ t }) {
                   <button
                     type="button"
                     onClick={handleDelete}
-                    disabled={saving}
+                    disabled={!isOnline || saving}
                     className="flex-1 py-2.5 border border-red-200 text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
                   >
                     <span className="material-icons-outlined text-base">delete</span>
@@ -220,7 +224,7 @@ function LeaderDetailInner({ t }) {
                   </button>
                   <button
                     type="submit"
-                    disabled={saving || !form.name.trim() || !form.role.trim()}
+                    disabled={!isOnline || saving || !form.name.trim() || !form.role.trim()}
                     className="flex-1 py-2.5 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
                   >
                     <span className="material-icons-outlined text-base">save</span>

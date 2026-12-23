@@ -1,7 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
-import { fetchAllLeaders, DEFAULT_LEADERS } from '../lib/leaders'
+import { fetchAllLeaders, getCachedLeadersSync, DEFAULT_LEADERS } from '../lib/leaders'
 import { getFamilyCardTheme } from '../components/cardStyles'
 import { getInitials } from '../lib/adminCatalog'
 
@@ -13,6 +13,8 @@ export default function Leadership() {
   useEffect(() => {
     const saved = sessionStorage.getItem('lang')
     if (saved) setLang(saved)
+    const cached = getCachedLeadersSync()
+    if (cached) setLeaders(cached)
     fetchAllLeaders().then(setLeaders).catch(() => {})
   }, [])
 

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { useState, useEffect, useMemo } from 'react'
 import AdminPageShell from '../../components/admin/AdminPageShell'
 import { getFamilyCardTheme } from '../../components/cardStyles'
-import { fetchAllFamilies } from '../../lib/families'
+import { fetchAllFamilies, getCachedFamiliesSync } from '../../lib/families'
 import {
   memberCountOf,
   getInitials,
@@ -17,9 +17,11 @@ function FamiliesAdminView({ t }) {
 
   useEffect(() => {
     let active = true
+    const cached = getCachedFamiliesSync()
+    if (Array.isArray(cached)) setFamilies(cached)
     fetchAllFamilies()
       .then(data => { if (active) setFamilies(data) })
-      .catch(() => { if (active) setFamilies([]) })
+      .catch(() => { if (active) setFamilies(prev => prev || []) })
     return () => { active = false }
   }, [])
 

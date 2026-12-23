@@ -2,7 +2,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { fetchAllFamilies, fetchFamily, updateFamilyMember, deleteFamilyMember, makeMemberFamilyHead, moveMemberToFamily } from '../../../../lib/families'
+import { fetchAllFamilies, fetchFamily, getCachedFamilySync, updateFamilyMember, deleteFamilyMember, makeMemberFamilyHead, moveMemberToFamily } from '../../../../lib/families'
 import { ADMIN_PASSWORD, isAdminPassword, isAdminUnlocked, useAdminUnlocked } from '../../../../lib/admin'
 import {
   GENDER_OPTIONS,
@@ -26,6 +26,8 @@ import {
 import { AadhaarCard } from '../../../../components/AadhaarPreviewModal'
 import PhotoField from '../../../../components/PhotoField'
 import PinConfirmModal from '../../../../components/admin/PinConfirmModal'
+import OfflineWriteNotice from '../../../../components/OfflineWriteNotice'
+import { useOnlineStatus } from '../../../../lib/localCache'
 
 const formatDobDisplay = (dob) => {
   if (!dob) return ''
@@ -42,6 +44,7 @@ const translateOption = (options, value, t) => {
 export default function MemberDetailPage() {
   const router = useRouter()
   const { id, memberIndex, from } = router.query
+  const isOnline = useOnlineStatus()
   const adminUnlocked = useAdminUnlocked()
   const viaAdmin = adminUnlocked && (
     router.query.admin === '1' ||
@@ -87,6 +90,11 @@ export default function MemberDetailPage() {
   useEffect(() => {
     if (!id) return
     let active = true
+    const cached = getCachedFamilySync(id)
+    if (cached) {
+      setFamily(cached)
+      setLoading(false)
+    }
     fetchFamily(id)
       .then(data => {
         if (active && data) setFamily(data)
@@ -366,7 +374,7 @@ export default function MemberDetailPage() {
             <button
               type="button"
               onClick={handleUpdate}
-              disabled={saving}
+              disabled={!isOnline || saving}
               className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white text-emerald-800 text-xs font-bold hover:bg-emerald-50 transition-colors shadow-sm disabled:opacity-50"
             >
               <span className="material-icons-outlined text-sm">save</span>
@@ -377,6 +385,7 @@ export default function MemberDetailPage() {
       </div>
 
       <main className="max-w-md mx-auto px-4 pt-4 pb-10 space-y-4">
+        {viaAdmin && <OfflineWriteNotice t={t} />}
         <AadhaarCard member={aadhaarCardMember} />
 
         {!(viaAdmin && editing) ? (
@@ -400,7 +409,7 @@ export default function MemberDetailPage() {
               <button
                 type="button"
                 onClick={() => setConfirmDeleteMember(true)}
-                disabled={saving}
+                disabled={!isOnline || saving}
                 className="w-full py-2.5 border border-red-200 bg-white text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <span className="material-icons-outlined text-base">delete</span>
@@ -472,7 +481,7 @@ export default function MemberDetailPage() {
                   <button
                     type="button"
                     onClick={handleMakeHead}
-                    disabled={saving}
+                    disabled={!isOnline || saving}
                     className="mt-5 shrink-0 px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
                   >
                     {t('Make Head', 'ମୁଖିଆ କରନ୍ତୁ')}
@@ -662,7 +671,7 @@ export default function MemberDetailPage() {
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteMember(true)}
-                  disabled={saving}
+                  disabled={!isOnline || saving}
                   className="flex-1 py-2.5 border border-red-200 text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                 >
                   <span className="material-icons-outlined text-base">delete</span>
@@ -678,7 +687,7 @@ export default function MemberDetailPage() {
               </button>
               <button
                 type="submit"
-                disabled={saving || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)}
+                disabled={!isOnline || saving || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)}
                 className="flex-1 py-2.5 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 <span className="material-icons-outlined text-base">save</span>

@@ -2,9 +2,11 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { fetchFamily, addFamilyMember, updateFamilyDetails, deleteFamily } from '../../lib/families'
+import { fetchFamily, getCachedFamilySync, addFamilyMember, updateFamilyDetails, deleteFamily } from '../../lib/families'
 import { ADMIN_PASSWORD, isAdminPassword, isAdminUnlocked, useAdminUnlocked } from '../../lib/admin'
+import { useOnlineStatus } from '../../lib/localCache'
 import PinConfirmModal from '../../components/admin/PinConfirmModal'
+import OfflineWriteNotice from '../../components/OfflineWriteNotice'
 import { getMemberCardTheme } from '../../components/cardStyles'
 import MemberAvatar from '../../components/MemberAvatar'
 import PhotoField from '../../components/PhotoField'
@@ -13,6 +15,7 @@ import { FAMILY_CATEGORY_OPTIONS, RELATION_OPTIONS, RELIGION_OPTIONS, getFamilyC
 export default function FamilyDetail() {
   const router = useRouter()
   const { id } = router.query
+  const isOnline = useOnlineStatus()
   const adminUnlocked = useAdminUnlocked()
   const viaAdmin = adminUnlocked && (
     router.query.admin === '1' ||
@@ -39,6 +42,11 @@ export default function FamilyDetail() {
 
   useEffect(() => {
     if (!id) return
+    const cached = getCachedFamilySync(id)
+    if (cached) {
+      setFamily(cached)
+      setLoading(false)
+    }
     fetchFamily(id).then(data => {
       if (data) setFamily(data)
     }).catch(() => {}).finally(() => setLoading(false))
@@ -243,7 +251,7 @@ export default function FamilyDetail() {
             <button
               type="button"
               onClick={handleUpdateFamily}
-              disabled={saving}
+              disabled={!isOnline || saving}
               className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white text-emerald-800 text-xs font-bold hover:bg-emerald-50 transition-colors shadow-sm disabled:opacity-50"
             >
               <span className="material-icons-outlined text-sm">save</span>
@@ -254,6 +262,7 @@ export default function FamilyDetail() {
       </div>
 
       <main className="max-w-md mx-auto px-4 pt-3 space-y-3 pb-10">
+        {viaAdmin && <OfflineWriteNotice t={t} />}
         <div className="bg-emerald-800 rounded-2xl shadow-sm p-3">
           <div className="flex items-center justify-between gap-2.5 mb-1.5">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -372,7 +381,7 @@ export default function FamilyDetail() {
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteFamily(true)}
-                  disabled={saving}
+                  disabled={!isOnline || saving}
                   className="w-full py-2.5 border border-red-200 bg-white text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm"
                 >
                   <span className="material-icons-outlined text-base">delete</span>
@@ -448,7 +457,7 @@ export default function FamilyDetail() {
               <button
                 type="button"
                 onClick={() => setConfirmDeleteFamily(true)}
-                disabled={saving}
+                disabled={!isOnline || saving}
                 className="flex-1 py-2.5 border border-red-200 text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
               >
                 <span className="material-icons-outlined text-base">delete</span>
@@ -463,7 +472,7 @@ export default function FamilyDetail() {
               </button>
               <button
                 type="submit"
-                disabled={saving || !familyForm.headName.trim() || !isAdminPassword(familyForm.authId) || !isValidMobileInput(familyForm.mobile)}
+                disabled={!isOnline || saving || !familyForm.headName.trim() || !isAdminPassword(familyForm.authId) || !isValidMobileInput(familyForm.mobile)}
                 className="flex-1 py-2.5 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
               >
                 <span className="material-icons-outlined text-base">save</span>
@@ -588,7 +597,7 @@ export default function FamilyDetail() {
               <button onClick={resetMemberForm} className="flex-1 py-3 border border-gray-200 text-gray-600 font-semibold text-sm rounded-xl hover:bg-gray-50 transition-colors">
                 {t('Cancel', 'ବାତିଲ')}
               </button>
-              <button onClick={handleAddMember} disabled={saving || !memberForm.name.trim() || !isAdminPassword(memberForm.authId) || !isValidAadhaarInput(memberForm.aadhaar) || !isValidMobileInput(memberForm.mobile)} className="flex-1 py-3 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50">
+              <button onClick={handleAddMember} disabled={!isOnline || saving || !memberForm.name.trim() || !isAdminPassword(memberForm.authId) || !isValidAadhaarInput(memberForm.aadhaar) || !isValidMobileInput(memberForm.mobile)} className="flex-1 py-3 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50">
                 {saving ? t('Saving...', 'ସେଭ୍ ହେଉଛି...') : t('Add Member', 'ସଦସ୍ୟ ଯୋଡନ୍ତୁ')}
               </button>
             </div>

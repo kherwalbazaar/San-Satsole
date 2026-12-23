@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore'
 import type { Gender, Voter, VoterInput } from '../../types/voter'
 import { BOOTH_PROJECT_ID, boothDb, isFirebaseConfigured } from './firebase'
-import { CACHE_KEYS, fetchWithLocalCache, readLocalCache, writeLocalCache } from '../localCache'
+import { CACHE_KEYS, assertOnlineForWrite, fetchWithLocalCache, readLocalCache, writeLocalCache } from '../localCache'
 
 export { BOOTH_PROJECT_ID, isFirebaseConfigured }
 
@@ -170,6 +170,7 @@ async function findEpicConflict(epicKey: string, ignoreId?: string): Promise<str
 
 /** Creates a new voter or updates an existing one (when `input.id` is set). */
 export async function saveVoter(input: VoterInput): Promise<Voter> {
+  assertOnlineForWrite()
   return withFirestore(async () => {
     const { id } = input
     const data = toDocumentData(input)
@@ -207,6 +208,7 @@ export async function saveVoter(input: VoterInput): Promise<Voter> {
 
 /** Soft-deletes a voter by setting is_active = false (the record is preserved). */
 export async function archiveVoter(id: string): Promise<void> {
+  assertOnlineForWrite()
   return withFirestore(async () => {
     await updateDoc(doc(boothDb, VOTERS_COLLECTION, id), { is_active: false })
     const cached = readLocalCache<Voter[]>(CACHE_KEYS.voters, [])
@@ -229,6 +231,7 @@ export interface ImportSummary {
  * below Firestore's 500-writes-per-batch limit.
  */
 export async function bulkImportVoters(inputs: VoterInput[]): Promise<ImportSummary> {
+  assertOnlineForWrite()
   return withFirestore(async () => {
     const summary: ImportSummary = { added: 0, updated: 0 }
     if (inputs.length === 0) return summary

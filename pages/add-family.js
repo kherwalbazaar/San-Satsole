@@ -4,10 +4,13 @@ import { useState, useEffect } from 'react'
 import { addFamily } from '../lib/families'
 import { ADMIN_PASSWORD, isAdminPassword, isAdminUnlocked } from '../lib/admin'
 import { RELIGION_OPTIONS, normalizeAadhaar, isValidAadhaarInput, normalizeEpicNo, normalizeMobile, isValidMobileInput } from '../lib/adminCatalog'
+import { useOnlineStatus } from '../lib/localCache'
 import PhotoField from '../components/PhotoField'
+import OfflineWriteNotice from '../components/OfflineWriteNotice'
 
 export default function AddFamily() {
   const router = useRouter()
+  const isOnline = useOnlineStatus()
   const [lang, setLang] = useState('en')
   const [form, setForm] = useState({ name: '', nameOd: '', mobile: '', houseNo: '', serialNo: '', religion: '', aadhaar: '', epicNo: '', photoUrl: '', gender: '', marriage: '', education: '', occupation: '', category: '', authId: '' })
   const [saving, setSaving] = useState(false)
@@ -92,7 +95,7 @@ export default function AddFamily() {
           <button
             type="button"
             onClick={registerFamily}
-            disabled={saving || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)}
+            disabled={!isOnline || saving || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)}
             className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white text-emerald-800 text-xs font-bold hover:bg-emerald-50 transition-colors shadow-sm disabled:opacity-50"
           >
             <span className="material-icons-outlined text-sm">save</span>
@@ -102,6 +105,7 @@ export default function AddFamily() {
       </div>
 
       <div className="max-w-md mx-auto px-4 pt-6 pb-24 space-y-4">
+        <OfflineWriteNotice t={t} />
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('Authorization ID', 'ଅଥରାଇଜେସନ୍ ID')}</label>
           <input type="password" inputMode="numeric" value={form.authId} onChange={e => updateField('authId', e.target.value)} className="w-full mt-1 px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent" placeholder={t('Enter authorization ID', 'ଅଥରାଇଜେସନ୍ ID ଦିଅନ୍ତୁ')} />
@@ -231,7 +235,7 @@ export default function AddFamily() {
           <button onClick={goBack} className="flex-1 py-3 border border-gray-200 text-gray-600 font-semibold text-sm rounded-xl hover:bg-gray-50 transition-colors">
             {t('Cancel', 'ବାତିଲ')}
           </button>
-          <button onClick={registerFamily} disabled={saving || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)} className="flex-1 py-3 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50">
+          <button onClick={registerFamily} disabled={!isOnline || saving || !form.name.trim() || !isAdminPassword(form.authId) || !isValidAadhaarInput(form.aadhaar) || !isValidMobileInput(form.mobile)} className="flex-1 py-3 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50">
             {saving ? t('Saving...', 'ସେଭ୍ ହେଉଛି...') : t('Register Family', 'ପରିବାର ପଞ୍ଜୀକରଣ')}
           </button>
         </div>

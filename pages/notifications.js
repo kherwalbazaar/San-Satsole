@@ -2,12 +2,15 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { fetchNotifications, addNotification } from '../lib/notifications'
+import { fetchNotifications, getCachedNotificationsSync, addNotification } from '../lib/notifications'
 import { ADMIN_PASSWORD, isAdminPassword, isAdminUnlocked, useAdminUnlocked } from '../lib/admin'
+import { useOnlineStatus } from '../lib/localCache'
 import BottomNav from '../components/BottomNav'
+import OfflineWriteNotice from '../components/OfflineWriteNotice'
 
 export default function Notifications() {
   const router = useRouter()
+  const isOnline = useOnlineStatus()
   const adminUnlocked = useAdminUnlocked()
   const canAdd = adminUnlocked && router.query.admin === '1'
   const [lang, setLang] = useState('en')
@@ -20,6 +23,11 @@ export default function Notifications() {
   const t = (en, od) => lang === 'en' ? en : od
 
   useEffect(() => {
+    const cached = getCachedNotificationsSync()
+    if (Array.isArray(cached)) {
+      setNotifs(cached)
+      setLoading(false)
+    }
     fetchNotifications().then(data => {
       setNotifs(data)
     }).catch(() => {}).finally(() => setLoading(false))
@@ -118,6 +126,7 @@ export default function Notifications() {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <div className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold text-gray-800 mb-4">{t('New Notification', 'ନୂଆ ସୂଚନା')}</h2>
+            <OfflineWriteNotice t={t} className="mb-3" />
             <div className="space-y-3">
               <div>
                 <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('Authorization ID', 'ଅଥରାଇଜେସନ୍ ID')}</label>
@@ -139,7 +148,7 @@ export default function Notifications() {
             </div>
             <div className="mt-4 flex gap-3">
               <button onClick={() => setShowForm(false)} className="flex-1 py-2.5 border border-gray-200 text-gray-600 font-semibold text-sm rounded-xl hover:bg-gray-50 transition-colors">{t('Cancel', 'ବାତିଲ')}</button>
-              <button onClick={handleAdd} disabled={saving || !form.title.trim() || !form.message.trim() || !isAdminPassword(form.authId)} className="flex-1 py-2.5 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50">{saving ? t('Saving...', 'ସେଭ୍ ହେଉଛି...') : t('Post', 'ପୋଷ୍ଟ')}</button>
+              <button onClick={handleAdd} disabled={!isOnline || saving || !form.title.trim() || !form.message.trim() || !isAdminPassword(form.authId)} className="flex-1 py-2.5 bg-emerald-700 text-white font-semibold text-sm rounded-xl hover:bg-emerald-800 transition-colors disabled:opacity-50">{saving ? t('Saving...', 'ସେଭ୍ ହେଉଛି...') : t('Post', 'ପୋଷ୍ଟ')}</button>
             </div>
           </div>
         </div>

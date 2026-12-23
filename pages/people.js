@@ -2,7 +2,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useState, useEffect } from 'react'
-import { fetchAllFamilies } from '../lib/families'
+import { fetchAllFamilies, getCachedFamiliesSync } from '../lib/families'
 import { useAdminUnlocked } from '../lib/admin'
 import BottomNav from '../components/BottomNav'
 import { getMemberCardTheme } from '../components/cardStyles'
@@ -25,9 +25,9 @@ export default function People() {
   }, [])
 
   useEffect(() => {
-    fetchAllFamilies().then(data => {
+    const toPeopleList = (data) => {
       const list = []
-      data.forEach(family => {
+      ;(data || []).forEach(family => {
         ;(family.familyMembers || []).forEach((m, idx) => {
           list.push({
             ...m,
@@ -40,8 +40,17 @@ export default function People() {
           })
         })
       })
-      list.sort((a, b) => a.name.localeCompare(b.name))
-      setPeople(list)
+      list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+      return list
+    }
+
+    const cached = getCachedFamiliesSync()
+    if (Array.isArray(cached)) {
+      setPeople(toPeopleList(cached))
+      setLoading(false)
+    }
+    fetchAllFamilies().then(data => {
+      setPeople(toPeopleList(data))
     }).catch(() => {}).finally(() => setLoading(false))
   }, [])
 

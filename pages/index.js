@@ -1,9 +1,9 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
-import { fetchVillageStats } from '../lib/stats'
-import { fetchNotifications } from '../lib/notifications'
-import { fetchAllLeaders, DEFAULT_LEADERS } from '../lib/leaders'
+import { fetchVillageStats, getCachedVillageStatsSync } from '../lib/stats'
+import { fetchNotifications, getCachedNotificationsSync } from '../lib/notifications'
+import { fetchAllLeaders, getCachedLeadersSync, DEFAULT_LEADERS } from '../lib/leaders'
 import { getFamilyCardTheme } from '../components/cardStyles'
 import { getInitials } from '../lib/adminCatalog'
 import BottomNav from '../components/BottomNav'
@@ -24,6 +24,12 @@ export default function Home() {
 
   useEffect(() => {
     setMounted(true)
+    const cachedStats = getCachedVillageStatsSync()
+    if (cachedStats) setStats(cachedStats)
+    const cachedLeaders = getCachedLeadersSync()
+    if (cachedLeaders) setLeaders(cachedLeaders)
+    const cachedNotifs = getCachedNotificationsSync()
+    if (Array.isArray(cachedNotifs)) setNotifications(cachedNotifs)
     fetchVillageStats().then(setStats).catch(() => {})
     fetchAllLeaders().then(setLeaders).catch(() => {})
   }, [])

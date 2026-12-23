@@ -1,4 +1,4 @@
-const CACHE = 'satsole-pwa-v3'
+const CACHE = 'satsole-pwa-v4'
 
 const PRECACHE_URLS = [
   '/',
@@ -7,7 +7,9 @@ const PRECACHE_URLS = [
   '/admin',
   '/admin/families',
   '/admin/members',
+  '/admin/unmapping',
   '/admin/leaders',
+  '/admin/excel',
   '/notifications',
   '/leadership',
   '/manifest.json',

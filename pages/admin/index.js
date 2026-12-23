@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useState, useEffect, useMemo } from 'react'
 import AdminGate from '../../components/AdminGate'
 import BottomNav from '../../components/BottomNav'
-import { fetchAllFamilies } from '../../lib/families'
+import { fetchAllFamilies, getCachedFamiliesSync } from '../../lib/families'
 import { memberCountOf } from '../../lib/adminCatalog'
 
 function AdminPanel({ t, onLock }) {
@@ -11,9 +11,11 @@ function AdminPanel({ t, onLock }) {
 
   useEffect(() => {
     let active = true
+    const cached = getCachedFamiliesSync()
+    if (Array.isArray(cached)) setFamilies(cached)
     fetchAllFamilies()
       .then(data => { if (active) setFamilies(data) })
-      .catch(() => { if (active) setFamilies([]) })
+      .catch(() => { if (active) setFamilies(prev => prev || []) })
     return () => { active = false }
   }, [])
 

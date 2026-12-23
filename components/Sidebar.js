@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useState, useEffect } from 'react'
-import { fetchVillageStats } from '../lib/stats'
+import { fetchVillageStats, getCachedVillageStatsSync } from '../lib/stats'
 import { lockAdminSession } from '../lib/admin'
 
 const OPEN_EVENT = 'san-satsole:open-sidebar'
@@ -38,6 +38,8 @@ export default function Sidebar() {
 
   useEffect(() => {
     if (!open) return
+    const cachedStats = getCachedVillageStatsSync()
+    if (cachedStats) setStats(cachedStats)
     fetchVillageStats().then(setStats).catch(() => {})
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
     window.addEventListener('keydown', onKey)

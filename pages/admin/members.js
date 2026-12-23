@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react'
 import AdminPageShell from '../../components/admin/AdminPageShell'
 import { getMemberCardTheme } from '../../components/cardStyles'
 import MemberAvatar from '../../components/MemberAvatar'
-import { fetchAllFamilies } from '../../lib/families'
+import { fetchAllFamilies, getCachedFamiliesSync } from '../../lib/families'
 import {
   getInitials,
   getFamilyCategory,
@@ -21,9 +21,11 @@ function MembersAdminView({ t }) {
 
   useEffect(() => {
     let active = true
+    const cached = getCachedFamiliesSync()
+    if (Array.isArray(cached)) setFamilies(cached)
     fetchAllFamilies()
       .then(data => { if (active) setFamilies(data) })
-      .catch(() => { if (active) setFamilies([]) })
+      .catch(() => { if (active) setFamilies(prev => prev || []) })
     return () => { active = false }
   }, [])
 

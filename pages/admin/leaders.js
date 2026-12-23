@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import AdminPageShell from '../../components/admin/AdminPageShell'
 import { getFamilyCardTheme } from '../../components/cardStyles'
-import { fetchAllLeaders } from '../../lib/leaders'
+import { fetchAllLeaders, getCachedLeadersSync } from '../../lib/leaders'
 import { getInitials } from '../../lib/adminCatalog'
 
 function LeadersAdminView({ t }) {
@@ -10,9 +10,11 @@ function LeadersAdminView({ t }) {
 
   useEffect(() => {
     let active = true
+    const cached = getCachedLeadersSync()
+    if (cached) setLeaders(cached)
     fetchAllLeaders()
       .then(data => { if (active) setLeaders(data) })
-      .catch(() => { if (active) setLeaders([]) })
+      .catch(() => { if (active) setLeaders(prev => prev || []) })
     return () => { active = false }
   }, [])
 

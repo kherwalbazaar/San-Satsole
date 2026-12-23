@@ -6,6 +6,9 @@ export declare const CACHE_KEYS: {
   leaders: string
 }
 
+export declare function isBrowserOffline(): boolean
+export declare function assertOnlineForWrite(): void
+export declare function useOnlineStatus(): boolean
 export declare function readLocalCache<T>(key: string, fallback?: T): T
 export declare function writeLocalCache(key: string, value: unknown): void
 export declare function fetchWithLocalCache<T>(
