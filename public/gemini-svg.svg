@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Definitions for Gradients and Filters -->
+  <defs>
+    <!-- Dark Slate Green for the internal house cutout -->
+    <linearGradient id="slateGreenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#142E24" />
+      <stop offset="100%" stop-color="#0A1812" />
+    </linearGradient>
+
+    <!-- Vibrant Lime Green Gradient -->
+    <linearGradient id="limeGreenGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22C55E" />
+      <stop offset="100%" stop-color="#84CC16" />
+    </linearGradient>
+
+    <!-- Subtle Drop Shadow for Contrast -->
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000000" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  <!-- The Main Shield Container -->
+  <g filter="url(#dropShadow)">
+    <!-- Inner Shield Frame -->
+    <path d="M 250,70 L 390,110 Q 400,260 250,410 Q 100,260 110,110 Z" 
+          fill="none" 
+          stroke="url(#limeGreenGrad)" 
+          stroke-width="8" 
+          stroke-linejoin="round" />
+          
+    <!-- Outer Accent Trim -->
+    <path d="M 250,50 L 415,95 Q 425,275 250,440 Q 75,275 85,95 Z" 
+          fill="none" 
+          stroke="#000000" 
+          stroke-width="3" 
+          stroke-opacity="0.1" />
+  </g>
+
+  <!-- Central Blended Icon: Leaf + House -->
+  <g transform="translate(0, -10)">
+    <!-- The Leaf Structure (Upper Portion) -->
+    <path d="M 250,130 C 310,180 340,260 290,320 L 210,320 C 160,260 190,180 250,130 Z" 
+          fill="url(#limeGreenGrad)" />
+
+    <!-- Leaf Center Vein -->
+    <path d="M 250,145 L 250,260" 
+          stroke="#142E24" 
+          stroke-width="4" 
+          stroke-linecap="round" 
+          opacity="0.3" />
+
+    <!-- The House Structure (Solid Slate Green to stand out cleanly on any light/transparent bg) -->
+    <path d="M 250,240 L 300,285 V 340 H 200 V 285 Z" 
+          fill="url(#slateGreenGrad)" />
+          
+    <!-- Minimalist Doorway -->
+    <path d="M 240,340 V 305 H 260 V 340 Z" fill="url(#limeGreenGrad)" rx="2" />
+  </g>
+</svg>

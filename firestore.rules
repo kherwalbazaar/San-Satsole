@@ -1,0 +1,24 @@
+rules_version = '2';
+
+// Firestore Security Rules — Election Booth Data Management
+// Project: satsole-booth-261
+// Deploy with:  npx firebase-tools deploy --only firestore:rules --project satsole-booth-261
+// Or paste this file into Firebase Console → Firestore Database → Rules → Publish.
+//
+// NOTE: This app currently has no user sign-in, so booth workers need
+// unauthenticated read/write access to the `voters` collection.
+// Before opening the app publicly, add Firebase Authentication and replace
+// `if true` below with an official-only check such as:
+//   allow read, write: if request.auth != null && request.auth.token.boothWorker == true;
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /voters/{voterId} {
+      allow read, write: if true;
+    }
+
+    // Everything else in the project is closed by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
